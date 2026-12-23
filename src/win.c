@@ -44,27 +44,25 @@ extern Window root;
 bool is_minimized(Window win) {
     Atom netWmState = XInternAtom(dpy, "_NET_WM_STATE", False);
     Atom hidden = XInternAtom(dpy, "_NET_WM_STATE_HIDDEN", False);
-    if (netWmState == None || hidden == None)
-        return false;
+    if (netWmState != None && hidden != None) {
+        Atom type;
+        int format;
+        unsigned long n, leftover;
+        Atom *atoms = NULL;
 
-    Atom type;
-    int format;
-    unsigned long n, leftover;
-    Atom *atoms = NULL;
-
-    if (XGetWindowProperty(dpy, win, netWmState, 0, 8, False, XA_ATOM,
-                           &type, &format, &n, &leftover,
-                           (unsigned char**)&atoms) != Success || !atoms)
-        return false;
-
-    for (unsigned long i = 0; i < n; i++) {
-        if (atoms[i] == hidden) {
+        if (XGetWindowProperty(dpy, win, netWmState, 0, 8, False, XA_ATOM,
+                               &type, &format, &n, &leftover,
+                               (unsigned char**)&atoms) == Success && atoms) {
+            for (unsigned long i = 0; i < n; i++) {
+                if (atoms[i] == hidden) {
+                    XFree(atoms);
+                    return true;
+                }
+            }
             XFree(atoms);
-            return true;
         }
     }
 
-    XFree(atoms);
     return false;
 }
 
@@ -432,14 +430,14 @@ int addIconFromFiles(WindowInfo * wi)
             while ((s = strchr(s, '/')) != NULL) *s++ = '_';
             ic = lookupIcon(tryclass);
             if (ic && (
-                (g.option_iconSrc != ISRC_SIZE 
+                (g.option_iconSrc != ISRC_SIZE
                         && g.option_iconSrc != ISRC_SIZE2)
-                 || (g.option_iconSrc == ISRC_SIZE 
+                 || (g.option_iconSrc == ISRC_SIZE
                         && iconMatchBetter(
                                     ic->src_w, ic->src_h,
                                     wi->icon_w, wi->icon_h,
                                     false))
-                 || (g.option_iconSrc == ISRC_SIZE2 
+                 || (g.option_iconSrc == ISRC_SIZE2
                         && iconMatchBetter(
                                     ic->src_w, ic->src_h,
                                     wi->icon_w, wi->icon_h,
@@ -800,6 +798,9 @@ void winPropChangeEvent(XPropertyEvent e)
         return;
     // is window hidden in WM?
     if (ewmh_skipWindowInTaskbar(aw))
+        return;
+    // is window minimized? it can't be a switch target anyway
+    if (is_minimized(aw) && !g.option_with_hidden)
         return;
 /*
     // the i3 sortlist bug is not here, see ewmh.c init_winlist instead

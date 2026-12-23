@@ -27,6 +27,7 @@ along with alttab.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <time.h>
 #include <signal.h>
+#include <unistd.h>
 #include "alttab.h"
 #include "util.h"
 #include "config.h"
@@ -215,7 +216,16 @@ static int use_args_and_xrm(int *argc, char **argv)
         break;
     }
 // EWMH?
-    if (ewmh_detectFeatures(&(g.ewmh))) {
+    // retry: at startup the WM may not have published _NET_CLIENT_LIST yet
+    // (e.g. alttab launched from bspwmrc during session init); falling back
+    // to WM_TWM would list every raw window, including WM frames
+    int ewmh_tries;
+    for (ewmh_tries = 0; ewmh_tries < 30; ewmh_tries++) {
+        if (ewmh_detectFeatures(&(g.ewmh)))
+            break;
+        usleep(100000);
+    }
+    if (ewmh_tries < 30) {
         msg(0, "EWMH-compatible WM detected: %s\n", g.ewmh.wmname);
         g.option_wm = WM_EWMH;
         goto wmDone;
