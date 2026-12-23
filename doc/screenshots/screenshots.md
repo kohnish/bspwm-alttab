@@ -27,5 +27,5 @@ alttab -fg "#d58681" -bg "#4a4a4a" -frame "#eb564d" -t 128x150 -i 127x64
 
 ## Mobile
 
-[2.3M mp4 video](alttab-mobile.mp4) ([details](../mobile.md)).
+See [mobile usage details](../mobile.md).
 

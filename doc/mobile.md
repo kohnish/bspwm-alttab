@@ -30,5 +30,4 @@ lisgd \
     ...other lisgd options... &
 ```
 
-It looks like this: [2.3M mp4 video](screenshots/alttab-mobile.mp4).
 
