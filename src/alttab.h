@@ -267,6 +267,7 @@ void shutdownWin(void);
 
 /* EWHM */
 bool ewmh_detectFeatures(EwmhFeatures * e);
+bool ewmh_wm_present(void);
 Window ewmh_getActiveWindow(void);
 int ewmh_initWinlist(void);
 int ewmh_setFocus(int winNdx, Window fwin); // fwin used if non-zero

@@ -176,6 +176,28 @@ bool ewmh_detectFeatures(EwmhFeatures * e)
 }
 
 //
+// returns true if the WM identifies itself as EWMH-compatible
+// (_NET_SUPPORTING_WM_CHECK or _NET_SUPPORTED on root), even if
+// _NET_CLIENT_LIST has not been published yet (e.g. session init)
+//
+bool ewmh_wm_present(void)
+{
+    char *r;
+
+    r = get_x_property(root, XA_WINDOW, "_NET_SUPPORTING_WM_CHECK", NULL);
+    if (r != NULL) {
+        free(r);
+        return true;
+    }
+    r = get_x_property(root, XA_ATOM, "_NET_SUPPORTED", NULL);
+    if (r != NULL) {
+        free(r);
+        return true;
+    }
+    return false;
+}
+
+//
 // active window or 0
 //
 Window ewmh_getActiveWindow(void)

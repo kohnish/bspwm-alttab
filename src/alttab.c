@@ -230,6 +230,27 @@ static int use_args_and_xrm(int *argc, char **argv)
         g.option_wm = WM_EWMH;
         goto wmDone;
     }
+    // The WM identifies itself as EWMH (_NET_SUPPORTING_WM_CHECK or
+    // _NET_SUPPORTED on root) but still hasn't published _NET_CLIENT_LIST:
+    // it is just slow at session init. Falling back to WM_TWM now would
+    // list raw windows (frames, helpers, blanks) and focusing those can
+    // break the session. Wait longer; if the list still never appears,
+    // commit to EWMH mode anyway - ewmh_initWinlist() re-reads the client
+    // list at every uiShow, so it self-heals once the WM publishes it.
+    if (ewmh_wm_present()) {
+        msg(0, "EWMH WM present but _NET_CLIENT_LIST not published yet, waiting\n");
+        for (ewmh_tries = 0; ewmh_tries < 300; ewmh_tries++) {
+            if (ewmh_detectFeatures(&(g.ewmh)))
+                break;
+            usleep(100000);
+        }
+        if (g.ewmh.wmname == NULL)
+            g.ewmh.wmname = "unknown_ewmh_compatible";
+        g.ewmh.try_stacking_list_first = true;
+        msg(0, "EWMH-compatible WM detected: %s\n", g.ewmh.wmname);
+        g.option_wm = WM_EWMH;
+        goto wmDone;
+    }
 // ratpoison?
     nwm_prop = XInternAtom(dpy, "_NET_WM_NAME", false);
     if (XGetWindowProperty(dpy, root, nwm_prop, 0, MAXNAMESZ, false,
@@ -318,6 +339,14 @@ static int use_args_and_xrm(int *argc, char **argv)
     if (ksi == -1)
         die("%s\n", errmsg);
     killC = ksi != 0 ? ksi : XKeysymToKeycode(dpy, DEFKILLKS);
+
+    // a resolved keycode of 0 must never reach XGrabKey (an invalid/AnyKey
+    // grab would swallow arbitrary key combos); this can happen at
+    // session start if the keyboard map is not fully loaded yet
+    if (MC == 0)
+        die("modifier keysym is not mapped to any keycode");
+    if (KC == 0)
+        die("main key keysym is not mapped to any keycode");
 
     switch (xresource_load_int(&db, XRMAPPNAME, "modifier.mask", &(GMM))) {
     case 1:

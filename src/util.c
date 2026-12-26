@@ -794,6 +794,11 @@ unsigned int keycode_to_modmask(KeyCode kc)
     XModifierKeymap *xmk = XGetModifierMapping(dpy);
     unsigned int ret = 0;
 
+    // keycode 0 matches empty slots of the modifier map; never
+    // resolve it to a modifier mask
+    if (kc == 0)
+        return 0;
+
     for (mi = 0; mi < 8; mi++) {
         for (ksi = 0; ksi < xmk->max_keypermod; ksi++) {
             tkc = (xmk->modifiermap)[xmk->max_keypermod * mi + ksi];

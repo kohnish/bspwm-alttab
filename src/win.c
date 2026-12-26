@@ -243,7 +243,11 @@ int startupWintasks(void)
     }
     // root: watching for _NET_ACTIVE_WINDOW
     if (g.option_wm == WM_EWMH) {
-        g.naw = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", true);
+        // note: must create the atom if missing - at session start it may
+        // not exist yet, and only_if_exists would leave g.naw None forever,
+        // so _NET_ACTIVE_WINDOW changes would never be tracked (stale
+        // switch order)
+        g.naw = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", false);
         rootevmask |= PropertyChangeMask;
     }
     // warning: this overwrites any previous value.
